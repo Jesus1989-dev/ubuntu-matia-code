@@ -98,7 +98,7 @@ Antes de crear los paquetes, el script comprueba que ningún binario necesita un
 
 ### Compatibilidad
 
-Funciona en distribuciones con glibc 2.28 o posterior: Ubuntu 20.04+, Debian 10+, Fedora 29+, RHEL/Rocky/AlmaLinux 8+, openSUSE Leap 15.x, Arch y derivadas. No funciona en Alpine (usa musl, no glibc) ni en PC de 32 bits.
+Funciona en distribuciones con glibc 2.28 o posterior: Ubuntu 20.04+, Debian 10+, Fedora 29+, RHEL/Rocky/AlmaLinux 8+, openSUSE Leap 15.x, Arch y derivadas. En ARM el mínimo es Ubuntu 20.04, Debian 11 o Raspberry Pi OS 11 (Bullseye). No funciona en Alpine (usa musl, no glibc) ni en PC de 32 bits.
 
 El paquete x64 se ha probado en Ubuntu 20.04, 22.04 y 24.04, Debian 11, 12 y 13, Fedora (`.rpm`) y Arch (`.tar.gz`).
 

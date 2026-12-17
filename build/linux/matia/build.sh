@@ -11,9 +11,9 @@
 set -eo pipefail
 
 case "$VSCODE_ARCH" in
-	x64) DEB_ARCH=amd64; RPM_ARCH=x86_64; TRIPLE=x86_64-linux-gnu; export npm_config_arch=x64 ;;
-	arm64) DEB_ARCH=arm64; RPM_ARCH=aarch64; TRIPLE=aarch64-linux-gnu; export npm_config_arch=arm64 ;;
-	armhf) DEB_ARCH=armhf; RPM_ARCH=armv7hl; TRIPLE=arm-rpi-linux-gnueabihf; export npm_config_arch=arm ;;
+	x64) DEB_ARCH=amd64; RPM_ARCH=x86_64; TRIPLE=x86_64-linux-gnu; export npm_config_arch=x64; export MAX_GLIBCXX=3.4.25 ;;
+	arm64) DEB_ARCH=arm64; RPM_ARCH=aarch64; TRIPLE=aarch64-linux-gnu; export npm_config_arch=arm64; export MAX_GLIBCXX=3.4.28 ;;
+	armhf) DEB_ARCH=armhf; RPM_ARCH=armv7hl; TRIPLE=arm-rpi-linux-gnueabihf; export npm_config_arch=arm; export MAX_GLIBCXX=3.4.28 ;;
 	*) echo "Arquitectura no soportada: $VSCODE_ARCH" >&2; exit 1 ;;
 esac
 

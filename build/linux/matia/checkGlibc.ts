@@ -7,8 +7,11 @@ import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
-/** Highest symbol versions that a packaged binary may require (Debian 10, Ubuntu 20.04, RHEL 8). */
-const maxVersions: Readonly<Record<string, string>> = { GLIBC: '2.28', GLIBCXX: '3.4.25' };
+/**
+ * Highest symbol versions that a packaged binary may require. x64 links libc++ statically, so it
+ * runs on Debian 10, Ubuntu 20.04 and RHEL 8; ARM uses the libstdc++ of GCC 10 (Debian 11, Ubuntu 20.04).
+ */
+const maxVersions: Readonly<Record<string, string>> = { GLIBC: '2.28', GLIBCXX: process.env['MAX_GLIBCXX'] ?? '3.4.25' };
 
 /** Prebuilt binaries from npm that only affect an optional feature (the Microsoft account broker). */
 const ignoredFiles = new Set(['libmsalruntime.so']);
