@@ -32,7 +32,15 @@ pnpm install --frozen-lockfile
 echo "=== Compilación"
 node build/lib/builtInExtensions.ts
 node build/npm/electronTypes.ts
-pnpm run gulp "vscode-linux-$VSCODE_ARCH-min"
+# Electron se descarga de GitHub sin reintentos: un corte de red no debe obligar a repetir todo.
+for attempt in 1 2 3; do
+	pnpm run gulp "vscode-linux-$VSCODE_ARCH-min" && break
+	if [ "$attempt" = 3 ]; then
+		exit 1
+	fi
+	echo "Falló el empaquetado (intento $attempt), se reintenta en 30 s..."
+	sleep 30
+done
 
 echo "=== Comprobación de glibc"
 node build/linux/matia/checkGlibc.ts "../VSCode-linux-$VSCODE_ARCH" "$VSCODE_CLIENT_SYSROOT_DIR/$TRIPLE/$TRIPLE/bin/objdump"
