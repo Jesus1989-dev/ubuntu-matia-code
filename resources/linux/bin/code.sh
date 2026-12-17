@@ -57,6 +57,17 @@ else
 	fi
 fi
 
+# The portable archive can't ship a root-owned setuid sandbox helper. Without it, the sandbox needs
+# unprivileged user namespaces, which some systems (e.g. Ubuntu 23.10 and later) restrict.
+SANDBOX="$VSCODE_PATH/chrome-sandbox"
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = "1" ] || [ "$(cat /proc/sys/kernel/unprivileged_userns_clone 2>/dev/null)" = "0" ]; then
+	if [ ! -u "$SANDBOX" ] || [ "$(stat -c %u "$SANDBOX" 2>/dev/null)" != "0" ]; then
+		SANDBOX="$(readlink -f "$SANDBOX")"
+		echo "This system restricts unprivileged user namespaces, so @@PRODNAME@@ may fail to open. To fix it, run once:" 1>&2
+		echo "  sudo chown root:root '$SANDBOX' && sudo chmod 4755 '$SANDBOX'" 1>&2
+	fi
+fi
+
 ELECTRON="$VSCODE_PATH/@@APPNAME@@"
 CLI="$VSCODE_PATH/resources/app/out/cli.js"
 ELECTRON_RUN_AS_NODE=1 "$ELECTRON" "$CLI" "$@"
