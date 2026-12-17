@@ -29,7 +29,11 @@ if [ -n "$(git -C "$ROOT" status --porcelain)" ]; then
 	echo "Aviso: hay cambios sin confirmar que no se incluirán en el paquete." >&2
 fi
 
-docker build -t matia-code-build --build-arg NODE_VERSION="$NODE_VERSION" --build-arg PNPM_VERSION="$PNPM_VERSION" - < "$ROOT/build/linux/matia/Dockerfile"
+# Reutiliza la imagen si ya existe con la misma receta, para no depender de la red en este paso.
+IMAGE_KEY="$(cat "$ROOT/build/linux/matia/Dockerfile" <(echo "$NODE_VERSION $PNPM_VERSION") | sha256sum | cut -c1-16)"
+if [ "$(docker image inspect -f '{{index .Config.Labels "matia.key"}}' matia-code-build 2>/dev/null)" != "$IMAGE_KEY" ]; then
+	docker build -t matia-code-build --label matia.key="$IMAGE_KEY" --build-arg NODE_VERSION="$NODE_VERSION" --build-arg PNPM_VERSION="$PNPM_VERSION" - < "$ROOT/build/linux/matia/Dockerfile"
+fi
 
 mkdir -p "$WORK/home" "$WORK/$ARCH" "$OUT"
 if [ -d "$WORK/$ARCH/src/.git" ]; then
