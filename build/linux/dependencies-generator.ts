@@ -59,7 +59,8 @@ export async function getDependencies(packageType: 'deb' | 'rpm', buildDir: stri
 	const files = findResult.stdout.toString().trimEnd().split('\n');
 	// Add the tunnel binary, which is only packaged when the CLI was built.
 	const tunnelPath = path.join(buildDir, 'bin', product.tunnelApplicationName);
-	if (fs.existsSync(tunnelPath)) {
+	const hasTunnel = fs.existsSync(tunnelPath);
+	if (hasTunnel) {
 		files.push(tunnelPath);
 	}
 	// Add the main executable.
@@ -89,7 +90,11 @@ export async function getDependencies(packageType: 'deb' | 'rpm', buildDir: stri
 	const referenceGeneratedDeps = packageType === 'deb' ?
 		debianGeneratedDeps[arch as DebianArchString] :
 		rpmGeneratedDeps[arch as RpmArchString];
-	if (JSON.stringify(sortedDependencies) !== JSON.stringify(referenceGeneratedDeps)) {
+	// The reference lists include the dependencies of the tunnel binary: without it, only new dependencies are a change.
+	const changed = hasTunnel
+		? JSON.stringify(sortedDependencies) !== JSON.stringify(referenceGeneratedDeps)
+		: sortedDependencies.some(dependency => !referenceGeneratedDeps.includes(dependency));
+	if (changed) {
 		const failMessage = 'The dependencies list has changed.'
 			+ '\nOld:\n' + referenceGeneratedDeps.join('\n')
 			+ '\nNew:\n' + sortedDependencies.join('\n');
