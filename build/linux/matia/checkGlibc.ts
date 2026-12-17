@@ -38,6 +38,9 @@ for (const entry of fs.readdirSync(packageDir, { recursive: true, withFileTypes:
 		continue;
 	}
 	const result = spawnSync(objdump, ['-T', file], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+	if (result.status !== 0 && /not a dynamic object|no dynamic symbol table/.test(result.stderr)) {
+		continue; // Statically linked: needs no glibc from the system.
+	}
 	if (result.status !== 0) {
 		errors.push(`${file}: objdump failed: ${result.stderr || result.error}`);
 		continue;
