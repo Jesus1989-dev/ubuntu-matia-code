@@ -78,35 +78,57 @@ pnpm run compile    # ~40 s en un equipo de 8+ núcleos
 
 ## Empaquetar
 
-```bash
-pnpm run gulp vscode-linux-x64
-```
-
-Genera `../VSCode-linux-x64/` con el binario `code-oss`. Para distribuirlo comprimido:
+Para generar los paquetes que se reparten a otros equipos usa el script del repo. Compila dentro de un contenedor de Docker con el sysroot oficial (glibc 2.28), así que solo necesitas [Docker](https://docs.docker.com/engine/install/ubuntu/) y unos 10 GB libres:
 
 ```bash
-tar -czf VSCode-linux-x64.tar.gz VSCode-linux-x64
+./scripts/empaquetar-linux.sh          # x64 (PC Intel/AMD)
+./scripts/empaquetar-linux.sh arm64    # ARM de 64 bits (Raspberry Pi 4/5 con sistema de 64 bits, etc.)
+./scripts/empaquetar-linux.sh armhf    # ARM de 32 bits (Raspberry Pi OS de 32 bits)
 ```
 
-El `.deb` se construye con dos tareas del repo:
+Empaqueta el último commit y deja en `.build/linux/matia/<arquitectura>/`:
 
-```bash
-pnpm run gulp vscode-linux-x64-prepare-deb
-pnpm run gulp vscode-linux-x64-build-deb
-```
+| Archivo | Para |
+|---|---|
+| `code-oss_<versión>_<arq>.deb` | Ubuntu, Debian, Mint, Zorin, Pop!_OS… |
+| `code-oss-<versión>.el8.<arq>.rpm` | Fedora, RHEL, Rocky, AlmaLinux, openSUSE… |
+| `VSCode-linux-<arq>.tar.gz` | Cualquier distribución, sin instalar |
 
-Dos limitaciones a tener en cuenta:
+Antes de crear los paquetes, el script comprueba que ningún binario necesita una glibc posterior a la 2.28 y se detiene si alguno la necesita.
 
-1. **`fakeroot` es necesario** para la segunda tarea. Sin él, se puede empaquetar igualmente con
-   `dpkg-deb --root-owner-group -Zxz -b <árbol> <salida>`.
-2. **`prepare-deb` falla si no existe `bin/code-tunnel-oss`**, porque el cálculo de dependencias analiza ese binario. Este snapshot no incluye un `Cargo.toml` en la raíz para compilarlo, así que hay que generar el `DEBIAN/control` usando la lista de referencia de [`build/linux/debian/dep-lists.ts`](build/linux/debian/dep-lists.ts).
+### Compatibilidad
 
-El paquete resultante se queda en `.build/linux/deb/amd64/deb/`.
+Funciona en distribuciones con glibc 2.28 o posterior: Ubuntu 20.04+, Debian 10+, Fedora 29+, RHEL/Rocky/AlmaLinux 8+, openSUSE Leap 15.x, Arch y derivadas. No funciona en Alpine (usa musl, no glibc) ni en PC de 32 bits.
+
+El paquete x64 se ha probado en Ubuntu 20.04, 22.04 y 24.04, Debian 11, 12 y 13, Fedora (`.rpm`) y Arch (`.tar.gz`).
+
+### Compilar sin Docker
+
+`pnpm run gulp vscode-linux-x64` genera `../VSCode-linux-x64/` con las librerías de tu propio sistema. Sirve para tu equipo, pero no para repartirlo: solo funcionará en distribuciones con una glibc igual o más nueva que la tuya.
 
 ## Instalar el .deb
 
 ```bash
 sudo apt install ./code-oss_<versión>_amd64.deb
+```
+
+En Fedora y derivadas, con el `.rpm`:
+
+```bash
+sudo dnf install ./code-oss-<versión>.el8.x86_64.rpm
+```
+
+### Versión portátil (.tar.gz)
+
+```bash
+tar -xzf VSCode-linux-x64.tar.gz
+./VSCode-linux-x64/bin/code-oss
+```
+
+En Ubuntu 23.10 o posterior el sistema restringe el sandbox del editor y puede que no abra. En ese caso, `bin/code-oss` muestra la orden que lo arregla (una sola vez, con `sudo`):
+
+```bash
+sudo chown root:root VSCode-linux-x64/chrome-sandbox && sudo chmod 4755 VSCode-linux-x64/chrome-sandbox
 ```
 
 Queda en `/usr/share/code-oss`, el comando `/usr/bin/code-oss` y la entrada **Matia Code** del menú. Convive con el Visual Studio Code oficial (paquete `code`): no comparten nombres de paquete, binarios ni archivos.
@@ -148,4 +170,5 @@ Para revertirlo a comportamiento estándar, cambia ese `default` a `true`.
 - **`EMFILE: too many open files`** en el *file watcher*: subir el límite de inotify
   (`sudo sysctl fs.inotify.max_user_instances=512`).
 - **`bin/code-tunnel-oss` ausente**: solo afecta a *Remote Tunnels*. El resto del editor funciona.
+- **Inicio de sesión con cuenta Microsoft en sistemas antiguos**: el componente nativo que lo integra con el sistema necesita glibc 2.34 (Ubuntu 22.04+, Debian 12+). En sistemas anteriores el inicio de sesión se hace a través del navegador.
 - **Avisos de Mesa/GLib** (`MESA-LOADER: failed to open dri`, `Add application/vnd.portal.*`): inofensivos, dependen del controlador gráfico.

@@ -68,7 +68,7 @@ pnpm run gulp vscode-linux-x64
 ../VSCode-linux-x64/bin/code-oss
 ```
 
-Para crear e instalar un paquete `.deb`, sigue la sección [Empaquetar](INSTALACION-LINUX.md#empaquetar) de la guía de Linux.
+Esa versión usa las librerías de tu sistema y solo sirve para tu equipo. Para crear paquetes `.deb`, `.rpm` y `.tar.gz` que funcionen en otras distribuciones (Ubuntu 20.04+, Debian 10+, Fedora, Arch…) y en ARM, usa `./scripts/empaquetar-linux.sh`; los detalles están en la sección [Empaquetar](INSTALACION-LINUX.md#empaquetar) de la guía de Linux.
 
 ### Si algo falla
 
